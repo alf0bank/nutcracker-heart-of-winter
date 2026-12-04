@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Щелкунчик: Сердце зимы</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="shell">
+    <header>
+        <div class="brand">
+            <span>❄</span>
+            <div>
+                СЕРДЦЕ ЗИМЫ
+                <small>РОЖДЕСТВЕНСКАЯ СКАЗКА</small>
+            </div>
+        </div>
+
+        <div class="tools">
+            <button id="sound" aria-label="Звук">♫ Звук</button>
+            <button id="home">Меню</button>
+        </div>
+    </header>
+
+    <main>
+
+        <section id="menu" class="screen active">
+            <div class="cover">
+                <div class="cover-copy">
+                    <p class="eyebrow">Сказка в трёх главах</p>
+
+                    <h1>
+                        Щелкунчик<br>
+                        <em>Сердце зимы</em>
+                    </h1>
+
+                    <p>Верни волшебство рождественской ночи.</p>
+
+                    <button class="primary" id="play">
+                        Начать приключение ›
+                    </button>
+
+                    <button id="helpMenu">Как играть</button>
+                </div>
+            </div>
+
+            <div class="menu-footer">
+                <span>❄ Снежные загадки</span>
+                <span>♜ Три главы</span>
+                <span>✦ Праздничная сказка</span>
+            </div>
+        </section>
+
+        <section id="story" class="screen">
+            <div class="paper">
+                <p class="eyebrow">
+                    Пролог · В ночь перед Рождеством
+                </p>
+
+                <h2>Когда часы пробили полночь…</h2>
+
+                <p>
+                    Игрушки ожили. Мышиный король похитил
+                    Сердце зимы, а дворец замёрз.
+                    Щелкунчик остался единственным,
+                    кто может вернуть праздник.
+                </p>
+
+                <p>
+                    Снег откликается на прикосновения
+                    деревянного солдатика. С его помощью
+                    можно открывать старинные механизмы
+                    и прогонять мышиных стражей.
+                </p>
+
+                <p>
+                    Преодолей три зала и верни сияние
+                    рождественской звезде.
+                </p>
+
+                <button class="primary" id="begin">
+                    Войти во дворец ›
+                </button>
+            </div>
+        </section>
+
+        <section id="gameScreen" class="screen">
+
+            <div class="chapter">
+                <div>
+                    <p class="eyebrow" id="chapterNo"></p>
+                    <h2 id="chapterTitle"></h2>
+                </div>
+
+                <div class="stats">
+                    <div>
+                        Жизни <b id="lives"></b>
+                    </div>
+
+                    <div>
+                        Очки <b id="score">0</b>
+                    </div>
+
+                    <div>
+                        Время <b id="time">00:00</b>
+                    </div>
+                </div>
+            </div>
+
+            <div class="layout">
+
+                <div class="board">
+                    <canvas
+                        id="game"
+                        width="768"
+                        height="576"
+                        aria-label="Игровая карта">
+                    </canvas>
+
+                    <div class="legend">
+                        <span>❄ Снежный шар</span>
+                        <span>✥ Плита</span>
+                        <span>♜ Выход</span>
+                    </div>
+                </div>
+
+                <aside>
+                    <div class="info">
+                        <p class="eyebrow">Твоя задача</p>
+
+                        <h3 id="goal"></h3>
+
+                        <p id="hint"></p>
+
+                        <div class="progress">
+                            <span id="plates"></span>
+                            <span id="enemies"></span>
+                        </div>
+                    </div>
+
+                    <p
+                        id="status"
+                        role="status"
+                        aria-live="polite">
+                    </p>
+
+                    <!-- Кнопки управления -->
+                    <div class="dpad">
+
+                        <button
+                            data-dir="0,-1"
+                            aria-label="Вверх">
+                            ↑
+                        </button>
+
+                        <button
+                            data-dir="-1,0"
+                            aria-label="Влево">
+                            ←
+                        </button>
+
+                        <button
+                            data-dir="0,1"
+                            aria-label="Вниз">
+                            ↓
+                        </button>
+
+                        <button
+                            data-dir="1,0"
+                            aria-label="Вправо">
+                            →
+                        </button>
+
+                    </div>
+
+                    <div class="actions">
+                        <button id="undo">
+                            ↶ Отменить ход
+                        </button>
+
+                        <button id="reset">
+                            ⟳ Начать зал заново
+                        </button>
+
+                        <button id="helpGame">
+                            Как играть
+                        </button>
+                    </div>
+
+                    <small>
+                        Стрелки / WASD · Z — отмена ·
+                        R — перезапуск
+                    </small>
+                </aside>
+
+            </div>
+        </section>
+
+        <!-- Экран результата -->
+        <section id="result" class="screen">
+            <div class="paper result">
+
+                <div id="resultIcon" class="result-icon">
+                    ✦
+                </div>
+
+                <p class="eyebrow" id="resultTag"></p>
+
+                <h2 id="resultTitle"></h2>
+
+                <p id="resultText"></p>
+
+                <div
+                    id="resultStats"
+                    class="result-stats">
+                </div>
+
+                <button
+                    class="primary"
+                    id="resultAction">
+                </button>
+
+                <button id="resultHome">
+                    Главное меню
+                </button>
+
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        Внутренний прототип
+    </footer>
+</div>
+
+<!-- Инструкция по управлению -->
+<dialog id="help">
+
+    <h2>Как играть</h2>
+
+    <p>
+        Ходи стрелками или WASD, либо нажимай экранные
+        кнопки. Чтобы толкнуть снежный шар, подойди
+        к нему с нужной стороны и продолжай двигаться.
+        Шар нельзя тянуть.
+    </p>
+
+    <p>
+        Снежные плиты открывают двери, когда все заняты
+        шарами. Толкни шар в мышиного стража, чтобы
+        убрать его. Не заходи на клетку с врагом:
+        потеряешь жизнь. В последнем зале нужно
+        победить короля.
+    </p>
+
+    <p>
+        Если шар застрял — отмени ход клавишей Z
+        или начни зал заново клавишей R.
+        При победе подойди к открытой двери.
+    </p>
+
+    <button id="closeHelp" class="primary">
+        Понятно
+    </button>
+
+</dialog>
+
+<script src="game.js"></script>
+
+</body>
+</html>
