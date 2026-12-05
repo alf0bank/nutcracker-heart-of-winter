@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nutcracker — Locations</title>
+<title>Nutcracker — Game Locations</title>
 
 <style>
 * {
@@ -19,54 +19,394 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+    overflow: hidden;
 }
 
-.location {
+#game-container {
     width: min(90vmin, 900px);
     aspect-ratio: 1 / 1;
+    position: relative;
     overflow: hidden;
     background: #10131c;
 }
 
-.location img {
+#game-background {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    display: block;
-    object-fit: cover;
+    object-fit: contain;
     image-rendering: pixelated;
+    z-index: 1;
+}
+
+#game-objects,
+#game-character,
+#game-interactions {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#game-objects {
+    z-index: 2;
+}
+
+#game-character {
+    z-index: 3;
+}
+
+#game-interactions {
+    z-index: 4;
+}
+
+.game-sprite {
+    position: absolute;
+    object-fit: contain;
+    image-rendering: pixelated;
+    pointer-events: auto;
+    transform: translate(-50%, -50%);
+}
+
+.interaction-zone {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.interaction-zone.debug {
+    outline: 2px dashed #ffd166;
+    background: rgba(255, 209, 102, 0.15);
+}
+
+#game-container.debug .interaction-zone {
+    outline: 2px dashed #ffd166;
+    background: rgba(255, 209, 102, 0.15);
 }
 </style>
 </head>
 
 <body>
 
-<div class="location">
-    <img id="locationImage" src="assets/levels/01-library.png">
+<div id="game-container">
+
+    <img id="game-background" src="" alt="Game location">
+
+    <div id="game-objects"></div>
+
+    <div id="game-character"></div>
+
+    <div id="game-interactions"></div>
+
 </div>
 
 <script>
-const locations = [
-    "assets/levels/01-library.png",
-    "assets/levels/02-banquet-hall.png",
-    "assets/levels/03-gallery.png",
-    "assets/levels/04-christmas-market.png",
-    "assets/levels/05-ice-gallery.png",
-    "assets/levels/06-king-cave.png"
+
+// ==================================
+// НАСТРОЙКИ ИГРОВОГО ПОЛЯ
+// ==================================
+
+const GAME_CONFIG = {
+    width: 1024,
+    height: 1024,
+    debug: false
+};
+
+
+// ==================================
+// ШЕСТЬ ИГРОВЫХ ЛОКАЦИЙ
+// ==================================
+
+const LEVELS = [
+
+    {
+        id: 1,
+        name: "Библиотека",
+        background: "assets/levels/01-library.png",
+
+        spawn: { x: 50, y: 75 },
+
+        objects: [],
+        interactions: [],
+        collisions: []
+    },
+
+    {
+        id: 2,
+        name: "Праздничный зал",
+        background: "assets/levels/02-banquet-hall.png",
+
+        spawn: { x: 50, y: 75 },
+
+        objects: [],
+        interactions: [],
+        collisions: []
+    },
+
+    {
+        id: 3,
+        name: "Галерея",
+        background: "assets/levels/03-gallery.png",
+
+        spawn: { x: 50, y: 75 },
+
+        objects: [],
+        interactions: [],
+        collisions: []
+    },
+
+    {
+        id: 4,
+        name: "Рождественская ярмарка",
+        background: "assets/levels/04-christmas-market.png",
+
+        spawn: { x: 50, y: 75 },
+
+        objects: [],
+        interactions: [],
+        collisions: []
+    },
+
+    {
+        id: 5,
+        name: "Ледяные галереи",
+        background: "assets/levels/05-ice-gallery.png",
+
+        spawn: { x: 50, y: 75 },
+
+        objects: [],
+        interactions: [],
+        collisions: []
+    },
+
+    {
+        id: 6,
+        name: "Пещера Мышиного короля",
+        background: "assets/levels/06-king-cave.png",
+
+        spawn: { x: 50, y: 75 },
+
+        objects: [],
+        interactions: [],
+        collisions: []
+    }
+
 ];
 
-// Номер отображаемой локации: от 0 до 5
-let currentLocation = 0;
 
-function showLocation(number) {
-    if (number < 0 || number >= locations.length) return;
+// ==================================
+// ТЕКУЩАЯ ЛОКАЦИЯ
+// ==================================
 
-    currentLocation = number;
+let currentLevel = 0;
 
-    document.getElementById("locationImage").src =
-        locations[currentLocation];
+const background = document.getElementById("game-background");
+const objectsLayer = document.getElementById("game-objects");
+const characterLayer = document.getElementById("game-character");
+const interactionsLayer = document.getElementById("game-interactions");
+const container = document.getElementById("game-container");
+
+
+// ==================================
+// ЗАГРУЗКА ЛОКАЦИИ
+// ==================================
+
+function loadLevel(levelNumber) {
+
+    if (levelNumber < 0 || levelNumber >= LEVELS.length) {
+        return;
+    }
+
+    currentLevel = levelNumber;
+
+    const level = LEVELS[currentLevel];
+
+    background.src = level.background;
+
+    objectsLayer.innerHTML = "";
+    interactionsLayer.innerHTML = "";
+
+    container.classList.toggle("debug", GAME_CONFIG.debug);
+
+    renderObjects(level.objects);
+    renderInteractions(level.interactions);
+
+    console.log("Загружена локация:", level.name);
+
 }
 
-showLocation(currentLocation);
+
+// ==================================
+// ДОБАВЛЕНИЕ ПРЕДМЕТОВ
+// ==================================
+
+function renderObjects(objects) {
+
+    objects.forEach(object => {
+
+        const img = document.createElement("img");
+
+        img.src = object.image;
+        img.alt = object.name || "";
+
+        img.className = "game-sprite";
+
+        img.style.left = object.x + "%";
+        img.style.top = object.y + "%";
+
+        img.style.width = object.width + "%";
+        img.style.height = object.height + "%";
+
+        objectsLayer.appendChild(img);
+
+    });
+
+}
+
+
+// ==================================
+// ДОБАВЛЕНИЕ ЗОН ВЗАИМОДЕЙСТВИЯ
+// ==================================
+
+function renderInteractions(interactions) {
+
+    interactions.forEach(item => {
+
+        const zone = document.createElement("button");
+
+        zone.className = "interaction-zone";
+        zone.type = "button";
+
+        zone.setAttribute("aria-label", item.name);
+
+        zone.style.left = item.x + "%";
+        zone.style.top = item.y + "%";
+
+        zone.style.width = item.width + "%";
+        zone.style.height = item.height + "%";
+
+        zone.addEventListener("click", () => {
+
+            document.dispatchEvent(
+                new CustomEvent("gameInteraction", {
+                    detail: {
+                        level: currentLevel + 1,
+                        object: item.id,
+                        action: item.action
+                    }
+                })
+            );
+
+        });
+
+        interactionsLayer.appendChild(zone);
+
+    });
+
+}
+
+
+// ==================================
+// ДОБАВЛЕНИЕ ПЕРСОНАЖА
+// ==================================
+
+function setCharacter(character) {
+
+    characterLayer.innerHTML = "";
+
+    if (!character) return;
+
+    const img = document.createElement("img");
+
+    img.src = character.image;
+    img.alt = character.name || "Character";
+
+    img.className = "game-sprite";
+
+    img.style.left = character.x + "%";
+    img.style.top = character.y + "%";
+
+    img.style.width = character.width + "%";
+    img.style.height = character.height + "%";
+
+    characterLayer.appendChild(img);
+
+}
+
+
+// ==================================
+// ПОЛУЧЕНИЕ ДАННЫХ ЛОКАЦИИ
+// ==================================
+
+function getCurrentLevel() {
+    return LEVELS[currentLevel];
+}
+
+
+// ==================================
+// ПЕРЕКЛЮЧЕНИЕ ЛОКАЦИЙ
+// ==================================
+
+function nextLevel() {
+
+    if (currentLevel < LEVELS.length - 1) {
+        loadLevel(currentLevel + 1);
+    }
+
+}
+
+function previousLevel() {
+
+    if (currentLevel > 0) {
+        loadLevel(currentLevel - 1);
+    }
+
+}
+
+
+// ==================================
+// СОБЫТИЯ ДЛЯ ДРУГИХ РАЗРАБОТЧИКОВ
+// ==================================
+
+window.GameLocations = {
+
+    levels: LEVELS,
+
+    loadLevel,
+    nextLevel,
+    previousLevel,
+
+    setCharacter,
+
+    getCurrentLevel,
+
+    getCurrentLevelIndex: () => currentLevel
+
+};
+
+
+// ==================================
+// ПРИМЕР ОБРАБОТКИ ВЗАИМОДЕЙСТВИЯ
+// ==================================
+
+document.addEventListener("gameInteraction", (event) => {
+
+    console.log("Взаимодействие:", event.detail);
+
+});
+
+
+// ==================================
+// ЗАПУСК
+// ==================================
+
+loadLevel(0);
+
 </script>
 
 </body>
