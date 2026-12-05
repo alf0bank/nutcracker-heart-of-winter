@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Щелкунчик: Сердце зимы — Локации (1–6)</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b1020;
+      color: #f4f7ff;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      gap: 12px;
+    }
+    .top-bar, .bottom-bar, .game-wrap {
+      width: min(1040px, 100%);
+      background: #131c36;
+      border: 2px solid #2d4078;
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .levels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    button {
+      background: #1d2b52;
+      color: #f4f7ff;
+      border: 2px solid #3c569e;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { background: #293d75; border-color: #72e7ff; }
+    button.active {
+      background: #ffd166;
+      color: #111626;
+      border-color: #ffd166;
+      font-weight: 700;
+    }
+    .game-wrap {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    canvas#gameCanvas {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      display: block;
+      background: #ffffff;
+      border-radius: 8px;
+      border: 2px solid #3c569e;
+      image-rendering: pixelated;
+    }
+    .status-line {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: #cfe0ff;
+    }
+    .bottom-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    canvas#eqCanvas {
+      width: 100%;
+      height: 54px;
+      display: block;
+      background: #090e1c;
+      border-radius: 6px;
+      image-rendering: pixelated;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="levels" id="levelButtons"></div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button id="btnNext">Следующий уровень ↓</button>
+      <button id="btnSound">Звук: ВКЛ</button>
+    </div>
+  </div>
+
+  <div class="game-wrap">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
+    <div class="status-line">
+      <span id="locDesc">Загрузка локации...</span>
+      <span id="questStatus">Цель: найти ключ</span>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="status-line" style="font-size:12px; color:#9db2de;">
+      <span id="musicStatus">Динамика музыки растёт от 1 к 6 уровню</span>
+      <span>WASD / Стрелки — плавная ходьба · E / Пробел — действие</span>
+    </div>
+    <canvas id="eqCanvas" width="960" height="54"></canvas>
+  </div>
+
+  <script>
+    // Сюда можно подставить пути к вашим готовым картинкам 6 локаций:
+    // например: 1: "assets/loc1-library.png", 2: "assets/loc2-hall.png", ...
+    const LEVEL_IMAGES = {
+      1: null,
+      2: null,
+      3: null,
+      4: null,
+      5: null,
+      6: null
+    };
+
+    const LEVELS = [
+      {
+        id: 1,
+        title: "Ур. 1: Библиотека (тепло)",
+        cold: 0.0,
+        brokenWindows: 0,
+        snowPiles: 0,
+        windZone: null,
+        questType: "key",
+        keyPos: { x: 240, y: 210 },
+        exitPos: { x: 710, y: 240 },
+        enemies: [],
+        hint: "Возьми ключ на стеллаже (E) и иди к двери/проходу."
+      },
+      {
+        id: 2,
+        title: "Ур. 2: Праздничный зал (первый холод)",
+        cold: 0.2,
+        brokenWindows: 0,
+        snowPiles: 1,
+        windZone: null,
+        questType: "key",
+        keyPos: { x: 220, y: 230 },
+        exitPos: { x: 720, y: 310 },
+        enemies: [{ x: 520, y: 290, vx: 45, alive: true }],
+        hint: "Найди ключ у левого края и пройди дальше (осторожно, первая мышь!)."
+      },
+      {
+        id: 3,
+        title: "Ур. 3: Галерея с разбитыми окнами (снег)",
+        cold: 0.45,
+        brokenWindows: 3,
+        snowPiles: 3,
+        windZone: null,
+        questType: "snow_and_key",
+        snowPos: { x: 560, y: 260 },
+        keyPos: { x: 690, y: 210 },
+        exitPos: { x: 300, y: 240 },
+        enemies: [{ x: 460, y: 280, vx: 60, alive: true }],
+        hint: "Набери снег (E) у разбитого окна, чтобы победить мышь, забери ключ и спускайся."
+      },
+      {
+        id: 4,
+        title: "Ур. 4: Ярмарка во дворе (ветер и сугробы)",
+        cold: 0.65,
+        brokenWindows: 4,
+        snowPiles: 4,
+        windZone: { x: 640, y: 170, w: 180, h: 190, pushX: -95 },
+        questType: "parts_3",
+        parts: [
+          { x: 310, y: 290, taken: false },
+          { x: 470, y: 260, taken: false },
+          { x: 590, y: 330, taken: false }
+        ],
+        exitPos: { x: 740, y: 270 },
+        enemies: [
+          { x: 380, y: 320, vx: 70, alive: true },
+          { x: 550, y: 250, vx: -65, alive: true }
+        ],
+        hint: "Собери 3 детали ключа по ларькам; у ворот дует ветер!"
+      },
+      {
+        id: 5,
+        title: "Ур. 5: Ледяные галереи (мост и лёд)",
+        cold: 0.85,
+        brokenWindows: 5,
+        snowPiles: 5,
+        windZone: { x: 520, y: 180, w: 200, h: 180, pushX: -115 },
+        questType: "lever_and_key",
+        leverPos: { x: 670, y: 240 },
+        leverPulled: false,
+        keyPos: { x: 560, y: 320 },
+        exitPos: { x: 260, y: 310 },
+        enemies: [
+          { x: 420, y: 270, vx: 85, alive: true },
+          { x: 610, y: 300, vx: -80, alive: true }
+        ],
+        hint: "Опусти рычаг (E), чтобы собрать ледяной мост, возьми ключ и спускайся в подземелье."
+      },
+      {
+        id: 6,
+        title: "Ур. 6: Пещера Мышиного короля (босс)",
+        cold: 1.0,
+        brokenWindows: 6,
+        snowPiles: 6,
+        windZone: { x: 220, y: 220, w: 170, h: 160, pushX: 110 },
+        questType: "boss",
+        exitPos: { x: 480, y: 210 },
+        enemies: [],
+        boss: {
+          x: 540,
+          y: 230,
+          hp: 5,
+          maxHp: 5,
+          phase: 1,
+          dir: -1,
+          cooldown: 0
+        },
+        hint: "Уворачивайся от ветра и атак Мышиного короля, бей вблизи (E) и сними все 5 HP!"
+      }
+    ];
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const locDescEl = document.getElementById("locDesc");
+    const questStatusEl = document.getElementById("questStatus");
+    const musicStatusEl = document.getElementById("musicStatus");
+    const levelButtonsEl = document.getElementById("levelButtons");
+
+    const loadedImages = {};
+    for (const [lvl, src] of Object.entries(LEVEL_IMAGES)) {
+      if (src) {
+        const img = new Image();
+        img.src = src;
+        loadedImages[lvl] = img;
+      }
+    }
+
+    let currentLevelIdx = 0;
+    let state = null;
+    const keys = {};
+
+    const player = {
+      x: 460,
+      y: 330,
+      speed: 195,
+      hasSnow: false,
+      hasKey: false,
+      partsCount: 0,
+      attackAnim: 0
+    };
+
+    function cloneLevel(idx) {
+      const base = LEVELS[idx];
+      return {
+        ...base,
+        enemies: base.enemies.map((e) => ({ ...e })),
+        parts: base.parts ? base.parts.map((p) => ({ ...p })) : [],
+        boss: base.boss ? { ...base.boss } : null,
+        leverPulled: false,
+        keyTaken: false,
+        snowTaken: false,
+        wonLevel: false,
+        finalOutcome: null // "win" | "lose" | null
+      };
+    }
+
+    function loadLevel(idx) {
+      currentLevelIdx = (idx + LEVELS.length) % LEVELS.length;
+      state = cloneLevel(currentLevelIdx);
+      player.x = 450;
+      player.y = 350;
+      player.hasSnow = false;
+      player.hasKey = false;
+      player.partsCount = 0;
+      player.attackAnim = 0;
+
+      [...levelButtonsEl.children].forEach((btn, i) => {
+        btn.classList.toggle("active", i === currentLevelIdx);
+      });
+
+      locDescEl.textContent = `${state.title} — ${state.hint}`;
+      updateQuestText();
+      updateMusicTempo();
+    }
+
+    function updateQuestText() {
+      if (state.finalOutcome === "win") {
+        questStatusEl.textContent = "Победа! Мышиный король повержен, зима и волшебство возвращены!";
+        return;
+      }
+      if (state.finalOutcome === "lose") {
+        questStatusEl.textContent = "Поражение! Нажми '6' или 'Следующий уровень', чтобы повторить.";
+        return;
+      }
+      if (state.questType === "key") {
+        questStatusEl.textContent = player.hasKey
+          ? "Ключ найден! Иди к выходу вниз."
+          : "Цель: найти ключ (подойди и нажми E).";
+      } else if (state.questType === "snow_and_key") {
+        questStatusEl.textContent = `Снег: ${player.hasSnow ? "есть" : "нет"} · Ключ: ${player.hasKey ? "есть" : "нет"}`;
+      } else if (state.questType === "parts_3") {
+        questStatusEl.textContent = `Детали ключа: ${player.partsCount}/3`;
+      } else if (state.questType === "lever_and_key") {
+        questStatusEl.textContent = `Рычаг: ${state.leverPulled ? "опущен" : "нет"} · Ключ: ${player.hasKey ? "есть" : "нет"}`;
+      } else if (state.questType === "boss") {
+        questStatusEl.textContent = `Мышиный король: ${state.boss.hp}/${state.boss.maxHp} HP (фаза ${state.boss.phase})`;
+      }
+    }
+
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement("button");
+      btn.textContent = `${lvl.id}`;
+      btn.title = lvl.title;
+      btn.addEventListener("click", () => loadLevel(idx));
+      levelButtonsEl.appendChild(btn);
+    });
+
+    document.getElementById("btnNext").addEventListener("click", () => {
+      loadLevel(currentLevelIdx + 1);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "KeyE" || e.code === "Space") {
+        handleInteract();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.code] = false;
+    });
+
+    function dist(ax, ay, bx, by) {
+      return Math.hypot(ax - bx, ay - by);
+    }
+
+    function handleInteract() {
+      if (state.finalOutcome) return;
+      player.attackAnim = 0.22;
+
+      if (state.keyPos && !state.keyTaken && dist(player.x, player.y, state.keyPos.x, state.keyPos.y) < 55) {
+        if (state.questType === "lever_and_key" && !state.leverPulled) return;
+        state.keyTaken = true;
+        player.hasKey = true;
+        playTone(660, 0.12, "triangle");
+        updateQuestText();
+      }
+
+      if (state.snowPos && !state.snowTaken && dist(player.x, player.y, state.snowPos.x, state.snowPos.y) < 55) {
+        state.snowTaken = true;
+        player.hasSnow = true;
+        playTone(520, 0.12, "sine");
+        updateQuestText();
+      }
+
+      if (state.questType === "parts_3") {
+        state.parts.forEach((p) => {
+          if (!p.taken && dist(player.x, player.y, p.x, p.y) < 50) {
+            p.taken = true;
+            player.partsCount++;
+            if (player.partsCount >= 3) player.hasKey = true;
+            playTone(587.33, 0.12, "triangle");
+            updateQuestText();
+          }
+        });
+      }
+
+      if (state.questType === "lever_and_key" && !state.leverPulled) {
+        if (dist(player.x, player.y, state.leverPos.x, state.leverPos.y) < 55) {
+          state.leverPulled = true;
+          playTone(440, 0.16, "square");
+          updateQuestText();
+        }
+      }
+
+      // Атака по мышам снежком или ударом
+      state.enemies.forEach((en) => {
+        if (en.alive && dist(player.x, player.y, en.x, en.y) < 62) {
+          if (state.id === 3 && !player.hasSnow) return;
+          en.alive = false;
+          if (state.id === 3) player.hasSnow = false;
+          playTone(300, 0.15, "sawtooth");
+          updateQuestText();
+        }
+      });
+
+      // Атака по Мышиному королю (сложнее: у него фазы и отброс)
+      if (state.questType === "boss" && state.boss && state.boss.hp > 0) {
+        if (dist(player.x, player.y, state.boss.x, state.boss.y) < 75) {
+          state.boss.hp--;
+          state.boss.phase = state.boss.hp <= 2 ? 2 : 1;
+          player.x -= 28;
+          playTone(220, 0.2, "sawtooth");
+          updateQuestText();
+          if (state.boss.hp <= 0) {
+            state.finalOutcome = "win";
+            playWinFanfare();
+            updateQuestText();
+          }
+        }
+      }
+
+      // Переход на следующий уровень
+      const allEnemiesCleared = state.enemies.every((e) => !e.alive);
+      if (
+        state.questType !== "boss" &&
+        player.hasKey &&
+        allEnemiesCleared &&
+        dist(player.x, player.y, state.exitPos.x, state.exitPos.y) < 55
+      ) {
+        loadLevel(currentLevelIdx + 1);
+      }
+    }
+
+    function update(dt) {
+      if (player.attackAnim > 0) player.attackAnim = Math.max(0, player.attackAnim - dt);
+      if (state.finalOutcome) return;
+
+      let mx = 0;
+      let my = 0;
+      if (keys["KeyA"] || keys["ArrowLeft"]) mx -= 1;
+      if (keys["KeyD"] || keys["ArrowRight"]) mx += 1;
+      if (keys["KeyW"] || keys["ArrowUp"]) my -= 1;
+      if (keys["KeyS"] || keys["ArrowDown"]) my += 1;
+
+      if (mx !== 0 && my !== 0) {
+        const inv = 1 / Math.SQRT2;
+        mx *= inv;
+        my *= inv;
+      }
+
+      player.x += mx * player.speed * dt;
+      player.y += my * player.speed * dt;
+
+      // Поле зрения пиксельного ветра: сдувает Щелкунчика
+      if (state.windZone) {
+        const wz = state.windZone;
+        if (player.x > wz.x && player.x < wz.x + wz.w && player.y > wz.y && player.y < wz.y + wz.h) {
+          player.x += wz.pushX * dt;
+        }
+      }
+
+      player.x = Math.max(190, Math.min(770, player.x));
+      player.y = Math.max(150, Math.min(410, player.y));
+
+      // Движение врагов-мышей
+      state.enemies.forEach((en) => {
+        if (!en.alive) return;
+        en.x += en.vx * dt;
+        if (en.x < 240 || en.x > 720) en.vx *= -1;
+        if (dist(player.x, player.y, en.x, en.y) < 28) {
+          player.x -= Math.sign(en.vx || 1) * 24;
+        }
+      });
+
+      // Поведение босса в 6 локации
+      if (state.questType === "boss" && state.boss && state.boss.hp > 0) {
+        const b = state.boss;
+        const spd = b.phase === 2 ? 125 : 75;
+        b.x += b.dir * spd * dt;
+        if (b.x < 360 || b.x > 640) b.dir *= -1;
+
+        b.cooldown -= dt;
+        if (b.cooldown <= 0) {
+          b.cooldown = b.phase === 2 ? 1.1 : 1.7;
+          if (dist(player.x, player.y, b.x, b.y) < 85) {
+            state.finalOutcome = "lose";
+            updateQuestText();
+          }
+        }
+      }
+    }
+
+    function drawLocationBase() {
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const img = loadedImages[state.id];
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx.drawImage(img, 140, 50, 680, 420);
+      } else {
+        // Изометрическая комната-диорама по умолчанию
+        const warmMix = Math.max(0, 1 - state.cold);
+        const wallColor = state.cold > 0.65 ? "#233c66" : warmMix > 0.6 ? "#5c3b28" : "#44526b";
+        const floorColor = state.cold > 0.7 ? "#8fd3f4" : warmMix > 0.6 ? "#8c583a" : "#6c7a89";
+
+        ctx.fillStyle = wallColor;
+        ctx.beginPath();
+        ctx.moveTo(480, 70);
+        ctx.lineTo(760, 200);
+        ctx.lineTo(760, 330);
+        ctx.lineTo(480, 460);
+        ctx.lineTo(200, 330);
+        ctx.lineTo(200, 200);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = floorColor;
+        ctx.beginPath();
+        ctx.moveTo(480, 210);
+        ctx.lineTo(740, 320);
+        ctx.lineTo(480, 445);
+        ctx.lineTo(220, 320);
+        ctx.closePath();
+        ctx.fill();
+
+        // Разбитые окна и сугробы по мере спуска
+        for (let i = 0; i < state.brokenWindows; i++) {
+          const wx = 520 + (i % 3) * 65;
+          const wy = 140 + (i % 2) * 35;
+          ctx.fillStyle = "#6be7ff";
+          ctx.fillRect(wx, wy, 24, 34);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(wx + 4, wy + 8, 8, 4);
+        }
+        for (let i = 0; i < state.snowPiles; i++) {
+          ctx.fillStyle = "#e8f8ff";
+          ctx.beginPath();
+          ctx.arc(280 + i * 85, 350 - (i % 2) * 35, 16 + i * 2, Math.PI, 0);
+          ctx.fill();
+        }
+
+        // Финальная пещера Мышиного короля: трон, статуи-мыши, кристалл
+        if (state.id === 6) {
+          // Кристалл «Сердце зимы»
+          ctx.fillStyle = state.finalOutcome === "win" ? "#ffd166" : "#38bdf8";
+          ctx.fillRect(468, 265, 24, 38);
+
+          // Трон
+          ctx.fillStyle = "#7f1d1d";
+          ctx.fillRect(455, 130, 50, 52);
+          ctx.fillStyle = "#ffd166";
+          ctx.fillRect(464, 122, 32, 8);
+
+          // Две статуи-мыши по бокам трона
+          [424, 516].forEach((sx) => {
+            ctx.fillStyle = "#94a3b8";
+            ctx.fillRect(sx, 148, 18, 34);
+            ctx.fillRect(sx - 2, 141, 6, 7);
+            ctx.fillRect(sx + 14, 141, 6, 7);
+          });
+        }
+      }
+
+      // Зона ветра
+      if (state.windZone) {
+        const wz = state.windZone;
+        ctx.strokeStyle = "rgba(107, 231, 255, 0.7)";
+        ctx.setLineDash([6, 6]);
+        ctx.strokeRect(wz.x, wz.y, wz.w, wz.h);
+        ctx.setLineDash([]);
+      }
+
+      // Предметы квеста
+      if (state.keyPos && !state.keyTaken && !(state.questType === "lever_and_key" && !state.leverPulled)) {
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(state.keyPos.x - 6, state.keyPos.y - 6, 12, 12);
+      }
+      if (state.snowPos && !state.snowTaken) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(state.snowPos.x, state.snowPos.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      state.parts.forEach((p) => {
+        if (!p.taken) {
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillRect(p.x - 5, p.y - 5, 10, 10);
+        }
+      });
+      if (state.questType === "lever_and_key") {
+        ctx.fillStyle = state.leverPulled ? "#4ade80" : "#f87171";
+        ctx.fillRect(state.leverPos.x - 7, state.leverPos.y - 12, 14, 24);
+      }
+      if (state.questType !== "boss") {
+        ctx.strokeStyle = player.hasKey ? "#22c55e" : "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(state.exitPos.x - 16, state.exitPos.y - 16, 32, 32);
+      }
+
+      // Враги-мыши
+      state.enemies.forEach((en) => {
+        if (!en.alive) return;
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(en.x - 10, en.y - 8, 20, 14);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(en.x + 4, en.y - 5, 3, 3);
+      });
+
+      // Босс
+      if (state.questType === "boss" && state.boss && state.boss.hp > 0) {
+        const b = state.boss;
+        ctx.fillStyle = "#334155";
+        ctx.fillRect(b.x - 18, b.y - 24, 36, 36);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(b.x - 10, b.y - 32, 20, 8);
+      }
+
+      // Игрок (Щелкунчик)
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(player.x - 9, player.y - 12, 18, 22);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(player.x - 9, player.y - 20, 18, 8);
+      ctx.fillStyle = "#ffd166";
+      ctx.fillRect(player.x - 9, player.y - 14, 18, 2);
+      if (player.attackAnim > 0) {
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(player.x + 10, player.y - 14, 14, 6);
+      }
+
+      // Эффект победы: праздничные огни по всему экрану
+      if (state.finalOutcome === "win") {
+        const t = performance.now() * 0.006;
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = i % 2 === 0 ? "#ffd166" : "#ff5964";
+          const lx = 180 + ((i * 37) % 600);
+          const ly = 80 + Math.sin(t + i) * 20 + ((i * 29) % 320);
+          ctx.fillRect(lx, ly, 6, 6);
+        }
+      }
+    }
+
+    // --- Визуальная музыка с нарастанием динамики по уровню ---
+    let audioCtx = null;
+    let analyser = null;
+    let soundOn = true;
+    let step = 0;
+    let timerId = null;
+
+    function ensureAudio() {
+      if (audioCtx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 64;
+      analyser.connect(audioCtx.destination);
+    }
+
+    function playTone(freq, dur, type) {
+      if (!soundOn) return;
+      ensureAudio();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(analyser);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    function playWinFanfare() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => playTone(f, 0.25, "triangle"), idx * 140);
+      });
+    }
+
+    function updateMusicTempo() {
+      if (timerId) clearInterval(timerId);
+      const lvlNum = currentLevelIdx + 1;
+      const intervalMs = Math.max(160, 440 - lvlNum * 45);
+      musicStatusEl.textContent = `Уровень ${lvlNum}/6 · Интервал нот: ${intervalMs} мс (динамика растёт)`;
+      timerId = setInterval(() => {
+        if (!soundOn) return;
+        const scale = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+        const freq = scale[step % scale.length] * (lvlNum >= 5 ? 1.25 : 1);
+        playTone(freq, 0.16, lvlNum >= 4 ? "square" : "triangle");
+        step++;
+      }, intervalMs);
+    }
+
+    document.getElementById("btnSound").addEventListener("click", (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "Звук: ВКЛ" : "Звук: ВЫКЛ";
+    });
+
+    const eqCanvas = document.getElementById("eqCanvas");
+    const eqCtx = eqCanvas.getContext("2d");
+
+    function renderEq() {
+      const w = eqCanvas.width;
+      const h = eqCanvas.height;
+      eqCtx.fillStyle = "#090e1c";
+      eqCtx.fillRect(0, 0, w, h);
+
+      const bars = 32;
+      const bw = Math.floor(w / bars);
+      const lvlBoost = 0.2 + (currentLevelIdx + 1) * 0.12;
+      const t = performance.now() * 0.007;
+
+      let freqData = null;
+      if (analyser && soundOn) {
+        freqData = new Uint8Array(analyser.frequencyBinCount);
+        analyser.getByteFrequencyData(freqData);
+      }
+
+      for (let i = 0; i < bars; i++) {
+        const a = freqData ? freqData[i % freqData.length] / 255 : 0;
+        const b = soundOn ? Math.abs(Math.sin(t * (0.8 + currentLevelIdx * 0.2) + i * 0.4)) * lvlBoost : 0.05;
+        const v = Math.min(1, Math.max(a * 1.4, b));
+        const bh = Math.max(4, Math.floor(v * (h - 8)));
+        eqCtx.fillStyle = currentLevelIdx >= 4 ? "#6be7ff" : "#ffd166";
+        eqCtx.fillRect(i * bw + 2, h - bh, Math.max(4, bw - 4), bh);
+      }
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      drawLocationBase();
+      renderEq();
+      requestAnimationFrame(loop);
+    }
+
+    loadLevel(0);
+    updateMusicTempo();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
