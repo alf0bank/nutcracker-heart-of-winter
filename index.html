@@ -1,149 +1,160 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#14131d" />
-    <title>Щелкунчик • Сердце зимы</title>
-    <link rel="stylesheet" href="style.css?v=mobile2" />
-    <script defer src="levels.js"></script>
-    <script defer src="game.js?v=audio4"></script>
-  </head>
-  <body>
-    <main class="shell">
-      <header>
-        <a class="brand" href="index.html"><span>❄</span> СЕРДЦЕ ЗИМЫ</a>
-        <div class="header-actions">
-          <select id="language" aria-label="Язык">
-            <option value="ru">RU</option>
-            <option value="kk">ҚАЗ</option>
-            <option value="en">EN</option></select
-          ><button id="sound" aria-label="Звук">♪</button
-          ><button id="full" aria-label="На весь экран" title="На весь экран">⛶</button
-          ><button id="home" aria-label="Меню">☰</button>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14131d">
+  <title>Щелкунчик • Сердце зимы</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="levels.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <a class="brand" href="index.html"><span>❄</span> СЕРДЦЕ ЗИМЫ</a>
+    <div class="tools">
+      <select id="language">
+        <option value="ru">RU</option>
+        <option value="kk">ҚАЗ</option>
+        <option value="en">EN</option>
+      </select>
+      <button id="sound">♪</button>
+      <button id="full" title="На весь экран">⛶</button>
+      <button id="home">☰</button>
+    </div>
+  </header>
+
+  <section id="menu" class="screen active">
+    <div class="cover">
+      <div class="cover-in">
+        <span class="tag">РОЖДЕСТВЕНСКАЯ СКАЗКА · 6 ГЛАВ</span>
+        <h1>Щелкунчик<span>Сердце зимы</span></h1>
+        <p>
+          Заброшенный замок хранит тайну. Спустись в его глубины, овладей силой снега и верни
+          свет.
+        </p>
+        <button id="play" class="btn-main">Играть <span>→</span></button><button id="how">Как играть</button>
+        <p id="best" class="small"></p>
+      </div>
+    </div>
+    <div class="foot">Пиксельное приключение • головоломки • зимнее волшебство</div>
+  </section>
+
+  <section id="story" class="screen">
+    <div class="story-top">
+      <span class="tag" id="storyLabel">ПРОЛОГ</span>
+      <button id="skip">Пропустить »</button>
+    </div>
+    <div class="frame">
+      <img id="storyImage" alt="Иллюстрация сказки">
+      <div class="story-txt">
+        <h2 id="storyTitle"></h2>
+        <p id="storyText"></p>
+        <div class="nav">
+          <button id="prev">←</button>
+          <div id="dots"></div>
+          <button id="next" class="btn-main">→</button>
         </div>
-      </header>
-      <section id="menu" class="screen active">
-        <div class="cover">
-          <div class="covercopy">
-            <span class="eyebrow">РОЖДЕСТВЕНСКАЯ СКАЗКА · 6 ГЛАВ</span>
-            <h1>Щелкунчик<span>Сердце зимы</span></h1>
-            <p>
-              Заброшенный замок хранит тайну. Спустись в его глубины, овладей силой снега и верни
-              свет.
-            </p>
-            <button id="play" class="primary">Играть <span>→</span></button
-            ><button id="how">Как играть</button>
-            <p id="best" class="small"></p>
-          </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <div class="bar">
+      <div>
+        <div class="tag" id="chapter"></div>
+        <h2 id="levelName"></h2>
+      </div>
+      <div class="stats">
+        <span id="hearts"></span>
+        <span id="shieldStatus" hidden></span>
+        <span>✦ <b id="score">0</b></span>
+        <span>♢ <b id="gifts">0</b>/6</span>
+        <span id="clock">00:00</span>
+      </div>
+    </div>
+    <div id="progress"></div>
+    <div id="demoBar" hidden>
+      <strong>Режим демонстрации</strong>
+      <button id="demoSwitch">Выбрать главу</button>
+    </div>
+    <div id="chapterSplash" class="splash">
+      <div class="splash-box">
+        <div class="tag" id="splashEyebrow"></div>
+        <h2 id="splashTitle"></h2>
+        <p id="splashText"></p>
+      </div>
+    </div>
+    <div class="grid">
+      <div class="stage">
+        <canvas id="board" width="960" height="540"></canvas>
+        <div id="toast"></div>
+      </div>
+      <aside>
+        <div class="tag">ЗАДАНИЕ</div>
+        <h3 id="goal"></h3>
+        <p id="hint"></p>
+        <div id="objectives"></div>
+        <div class="lore">
+          <div class="tag">СТРАНИЦА ИСТОРИИ</div>
+          <p id="lore"></p>
         </div>
-        <div class="footnote">Пиксельное приключение • головоломки • зимнее волшебство</div>
-      </section>
-      <section id="story" class="screen">
-        <div class="storyhead">
-          <span class="eyebrow" id="storyLabel">ПРОЛОГ</span><button id="skip">Пропустить »</button>
+        <div class="legend">
+          <span>❄ Плита</span><span>◆ Снег</span><span>🗝 Ключ / ✧ Тайник</span>
         </div>
-        <div class="storyframe">
-          <img id="storyImage" alt="Иллюстрация сказки" />
-          <div class="storyshade"></div>
-          <div class="storycopy">
-            <h2 id="storyTitle"></h2>
-            <p id="storyText"></p>
-            <div class="storynav">
-              <button id="prev" aria-label="Предыдущая страница">←</button>
-              <div id="dots"></div>
-              <button id="next" class="primary" aria-label="Следующая страница">→</button>
-            </div>
-          </div>
+        <div class="pad">
+          <button data-move="0,-1" title="Вверх">↑</button>
+          <button data-move="-1,0" title="Влево">←</button>
+          <button id="wait" title="Подождать">·</button>
+          <button data-move="1,0" title="Вправо">→</button>
+          <button data-move="0,1" title="Вниз">↓</button>
         </div>
-      </section>
-      <section id="game" class="screen">
-        <div class="chapterbar">
-          <div>
-            <div class="eyebrow" id="chapter"></div>
-            <h2 id="levelName"></h2>
-          </div>
-          <div class="stats">
-            <span id="hearts"></span><span id="shieldStatus" hidden></span
-            ><span>✦ <b id="score">0</b></span
-            ><span>♢ <b id="gifts">0</b>/6</span><span id="clock">00:00</span>
-          </div>
-        </div>
-        <div id="progress"></div>
-        <div id="demoBar" hidden>
-          <strong>Режим демонстрации</strong><button id="demoSwitch">Выбрать главу</button>
-        </div>
-        <div id="chapterSplash" class="chapter-splash" aria-hidden="true">
-          <div class="splash-inner">
-            <div class="eyebrow" id="splashEyebrow"></div>
-            <h2 id="splashTitle"></h2>
-            <p id="splashText"></p>
-          </div>
-        </div>
-        <div class="gamegrid">
-          <div class="stage">
-            <canvas id="board" width="960" height="540" aria-label="Игровая локация"></canvas>
-            <div id="toast" role="status"></div>
-          </div>
-          <aside>
-            <div class="eyebrow">ЗАДАНИЕ</div>
-            <h3 id="goal"></h3>
-            <p id="hint"></p>
-            <div id="objectives"></div>
-            <div class="lore">
-              <div class="eyebrow">СТРАНИЦА ИСТОРИИ</div>
-              <p id="lore"></p>
-            </div>
-            <div class="legend">
-              <span>❄ Плита</span><span>◆ Снег</span><span>🗝 Ключ / ✧ Тайник</span>
-            </div>
-            <div class="controls" role="group" aria-label="Управление героем">
-              <button data-move="0,-1" aria-label="Вверх" title="Вверх">↑</button
-              ><button data-move="-1,0" aria-label="Влево" title="Влево">←</button
-              ><button id="wait" aria-label="Подождать" title="Подождать">·</button
-              ><button data-move="1,0" aria-label="Вправо" title="Вправо">→</button
-              ><button data-move="0,1" aria-label="Вниз" title="Вниз">↓</button>
-            </div>
-            <button id="attack" type="button" title="Атака (F)">
-              ⚔ АТАКА <kbd>F</kbd><span id="attackTime" class="ability-time">Готово</span></button
-            ><button id="superAttack" type="button" title="Ледяная суператака (Q)" hidden>
-              ❄ СУПЕР <kbd>Q</kbd><span id="superTime" class="ability-time">Готово</span></button
-            ><small>WASD / ↑↓←→ · F / Q · R</small
-            ><button id="restart">↻ Начать главу заново</button>
-          </aside>
-        </div>
-      </section>
-      <section id="result" class="screen">
-        <div class="resultcard">
-          <div id="resultIcon" class="resulticon">❄</div>
-          <div class="eyebrow" id="resultTag"></div>
-          <h1 id="resultTitle"></h1>
-          <p id="resultText"></p>
-          <div class="resultstats" id="resultStats"></div>
-          <button class="primary" id="again">Играть снова →</button
-          ><button id="resultHome">В главное меню</button>
-        </div>
-      </section>
-    </main>
-    <dialog id="demoDialog">
-      <h2>Демонстрация глав</h2>
-      <p>Выберите главу для показа. Результаты демонстрации не сохраняются в рекордах.</p>
-      <div id="demoLevels"></div>
-      <button id="demoClose">Продолжить игру</button
-      ><button id="chapterRestart">Начать главу заново</button
-      ><button id="chapterHome">В главное меню</button>
-    </dialog>
-    <dialog id="help">
-      <h2>Как играть</h2>
-      <p>
-        Стрелки / WASD — движение, F — атака рядом, Q — ледяная суператака в финале, R — перезапуск.
-        В первой комнате найди ключ. Дальше толкай снег на плиты и побеждай всех крыс. Красный !
-        предупреждает об ударе. На льду шар скользит, ветер сдвигает героя. Подарки дают скорость,
-        перезарядку и сердце. Три звезды в финале дают щит на три удара. Разбей щит короля тремя
-        снежными шарами, затем атакуй F и Q. Уходи из красных зон.
-      </p>
-      <button id="closeHelp" class="primary">Понятно</button>
-    </dialog>
-    <script defer src="i18n.js"></script>
-  </body>
+        <button id="attack" type="button" title="Атака (F)">
+          ⚔ АТАКА <kbd>F</kbd><span id="attackTime" class="cd">Готово</span>
+        </button>
+        <button id="superAttack" type="button" title="Ледяная суператака (Q)" hidden>
+          ❄ СУПЕР <kbd>Q</kbd><span id="superTime" class="cd">Готово</span>
+        </button>
+        <small>WASD / ↑↓←→ · F / Q · R</small>
+        <button id="restart">↻ Начать главу заново</button>
+      </aside>
+    </div>
+  </section>
+
+  <section id="result" class="screen">
+    <div class="card">
+      <div id="resultIcon" class="icon">❄</div>
+      <div class="tag" id="resultTag"></div>
+      <h1 id="resultTitle"></h1>
+      <p id="resultText"></p>
+      <div class="rstats" id="resultStats"></div>
+      <button class="btn-main" id="again">Играть снова →</button><button id="resultHome">В главное меню</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="demoDialog">
+  <h2>Демонстрация глав</h2>
+  <p>Выберите главу для показа. Результаты демонстрации не сохраняются в рекордах.</p>
+  <div id="demoLevels"></div>
+  <button id="demoClose">Продолжить игру</button>
+  <button id="chapterRestart">Начать главу заново</button>
+  <button id="chapterHome">В главное меню</button>
+</dialog>
+
+<dialog id="help">
+  <h2>Как играть</h2>
+  <p>
+    Стрелки / WASD — движение, F — атака рядом, Q — ледяная суператака в финале, R — перезапуск.
+    В первой комнате найди ключ. Дальше толкай снег на плиты и побеждай всех крыс. Красный !
+    предупреждает об ударе. На льду шар скользит, ветер сдвигает героя. Подарки дают скорость,
+    перезарядку и сердце. Три звезды в финале дают щит на три удара. Разбей щит короля тремя
+    снежными шарами, затем атакуй F и Q. Уходи из красных зон.
+  </p>
+  <button id="closeHelp" class="btn-main">Понятно</button>
+</dialog>
+
+<script defer src="i18n.js"></script>
+</body>
 </html>

@@ -1,5 +1,4 @@
 'use strict';
-// переводы: ключ - русская строка, дальше kk и en
 const translations = new Map();
 const tr = (ru, kk, en) => translations.set(ru.replace(/\s+/g, ' ').trim(), [kk, en]);
 const entries = [
@@ -659,10 +658,7 @@ for (const e of [
   ['СУНДУК', 'САНДЫҚ', 'CHEST'],
 ])
   tr(...e);
-let uiLang = 'ru';
-try {
-  uiLang = localStorage.getItem('winterLanguage') || 'ru';
-} catch {}
+let uiLang = localStorage.getItem('winterLanguage') || 'ru';
 if (!['ru', 'kk', 'en'].includes(uiLang)) uiLang = 'ru';
 const norm = s => s.replace(/\s+/g, ' ').trim();
 const t = source => {
@@ -793,9 +789,7 @@ function applyLang() {
 }
 langSelect.onchange = () => {
   uiLang = langSelect.value;
-  try {
-    localStorage.setItem('winterLanguage', uiLang);
-  } catch {}
+  localStorage.setItem('winterLanguage', uiLang);
   applyLang();
 };
 applyLang();
