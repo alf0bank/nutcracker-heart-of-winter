@@ -383,13 +383,27 @@ let audio = null,
   melodyTimer = null,
   noteIndex = 0;
 const melody = [0, 4, 7, 4, 2, 5, 9, 5, 4, 7, 11, 7, 2, 5, 7, 2];
+// Safari requires audio activation from a trusted touch/click gesture.
+let audioPrimed = false;
 function unlock() {
   if (!soundOn) return;
   try {
-    audio ??= new (window.AudioContext || window.webkitAudioContext)();
-    if (audio.state === 'suspended') audio.resume().catch(() => {});
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    if (!audio || audio.state === 'closed') {
+      audio = new Audio();
+      audioPrimed = false;
+    }
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+    if (!audioPrimed || audio.state !== 'running') {
+      const source = audio.createBufferSource();
+      source.buffer = audio.createBuffer(1, 1, audio.sampleRate);
+      source.connect(audio.destination);
+      source.start(0);
+      audioPrimed = true;
+    }
     if (!melodyTimer) musicLoop();
-  } catch (e) {}
+  } catch (e) { console.warn('Audio activation:', e); }
 }
 function tone(freq, seconds = 0.13, vol = 0.045, type = 'sine', delay = 0) {
   if (!soundOn || !audio || audio.state !== 'running') return;
@@ -1364,7 +1378,7 @@ window.addEventListener('blur', () => {
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) clearInput();
-  else if (soundOn && audio?.state === 'suspended') audio.resume().catch(() => {});
+  else if (soundOn && audio && audio.state !== 'running') unlock();
 });
 function startDemo(i) {
   $('demoDialog').close();
@@ -1409,3 +1423,38 @@ LEVELS.forEach((l, i) => {
 });
 menu();
 requestAnimationFrame(render);
+
+// Retry only when needed, and never override the user's mute choice.
+for (const event of ['touchend', 'pointerup', 'click', 'keydown']) {
+  document.addEventListener(event, e => {
+    if (!matchMedia('(pointer: coarse)').matches || e.target.closest?.('#sound')) return;
+    if (soundOn && (!audio || audio.state !== 'running')) unlock();
+  }, {capture:true, passive:true});
+}
+window.addEventListener('pageshow', () => { if (soundOn && audio && audio.state !== 'running') unlock(); });
+
+// Reuse the existing buttons on touch devices; desktop DOM is restored unchanged.
+const touchLayout = matchMedia('(pointer: coarse)');
+const originalPanel = document.querySelector('#game aside');
+const arrows = originalPanel.querySelector('.controls');
+const attackButton = $('attack'), superButton = $('superAttack');
+const anchor = originalPanel.querySelector('small');
+const grid = document.querySelector('#game .gamegrid');
+const mobileLeft = document.createElement('div'), mobileRight = document.createElement('div');
+mobileLeft.className = 'mobile-left'; mobileRight.className = 'mobile-right';
+function arrangeTouchControls() {
+  if (touchLayout.matches) {
+    if (!mobileLeft.isConnected) {
+      grid.prepend(mobileLeft); grid.insertBefore(mobileRight, originalPanel);
+      mobileLeft.append(arrows); mobileRight.append(attackButton, superButton);
+    }
+  } else if (mobileLeft.isConnected) {
+    originalPanel.insertBefore(arrows, anchor);
+    originalPanel.insertBefore(attackButton, anchor);
+    originalPanel.insertBefore(superButton, anchor);
+    mobileLeft.remove(); mobileRight.remove();
+  }
+}
+arrangeTouchControls();
+if (touchLayout.addEventListener) touchLayout.addEventListener('change', arrangeTouchControls);
+else touchLayout.addListener(arrangeTouchControls);
